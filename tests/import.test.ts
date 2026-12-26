@@ -7,6 +7,7 @@ import { parseEml, parseMail } from '../src/lib/parseEmail.ts'
 import { parseIcs } from '../src/lib/parseIcs.ts'
 import { parseBoardingPass, parsePkpass } from '../src/lib/parsePass.ts'
 import { toLeg } from '../src/lib/stats.ts'
+import { mergePassports, type Passport } from '../src/lib/sync.ts'
 import { tripsOf } from '../src/lib/trips.ts'
 import type { Found } from '../src/lib/types.ts'
 
@@ -146,4 +147,19 @@ test("an assistant's answer, as CSV with chat around it or as a Markdown table",
 test('a forwarded email keeps its own sender and date', () => {
   const text = `---------- Forwarded message ---------\nFrom: Volaris <no-reply@volaris.com>\nDate: Tue, Feb 10, 2026 at 9:04 AM\nSubject: Tu itinerario\nTo: <me@example.com>\n\nviernes 20 de marzo\nVuelo Y4 731\nMEX → TIJ\n08:10 hrs  09:55 hrs`
   assert.deepEqual(brief(parseMail({ subject: 'Fwd: Tu itinerario', from: 'me@example.com', text, sent: Date.parse('2026-12-25T12:00:00Z') })), ['2026-03-20 Y4731 MEX-TIJ 08:10>09:55'])
+})
+
+test('two devices keep every flight, and what was removed stays removed', () => {
+  const f = (id: string, date: string, o = {}) => ({ id, date, from: 'SFO', to: 'MEX', number: '649', ...o })
+  const p = (...flights: Passport['flights']): Passport => ({ flights, name: '', units: 'mi', currency: 'USD', removed: [], ignored: [] })
+  const ids = (x: Passport) => x.flights.map((y) => y.id + (y.seat ?? '')).join()
+  const base = p(f('a', '2026-01-01'), f('b', '2026-02-01'), f('c', '2026-03-01'))
+  // Here: b removed, d added. There: c edited, a removed, e added.
+  assert.equal(ids(mergePassports(base, p(f('a', '2026-01-01'), f('c', '2026-03-01'), f('d', '2026-04-01')), p(f('b', '2026-02-01'), f('c', '2026-03-01', { seat: '1A' }), f('e', '2026-05-01')))), 'c1A,d,e')
+  // An edit beats a removal, whichever side it is on.
+  assert.equal(ids(mergePassports(base, p(f('a', '2026-01-01', { seat: '2B' })), p(f('b', '2026-02-01', { seat: '3C' })))), 'a2B,b3C')
+  // First sign-in on a device that already has flights: nothing is lost, and a flight both have is there once.
+  const first = mergePassports(undefined, p(f('x', '2026-01-01', { seat: '9F' }), f('y', '2026-06-01')), base)
+  assert.equal(ids(first), 'a9F,b,c,y')
+  assert.equal(ids(mergePassports(undefined, base, undefined)), 'a,b,c')
 })

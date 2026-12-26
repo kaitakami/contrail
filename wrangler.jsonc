@@ -3,6 +3,7 @@
   "name": "contrail",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
   // Only /api runs code. Everything else is a file, with the headers in public/_headers.
@@ -10,11 +11,15 @@
   // Inbox addresses would end up in request logs, so there are none.
   "observability": { "enabled": false },
   "durable_objects": { "bindings": [{ "name": "INBOX", "class_name": "Inbox" }] },
+  "d1_databases": [{ "binding": "DB", "database_name": "contrail", "database_id": "77e3b340-bdef-4650-b4e3-686ce2900fc8", "migrations_dir": "migrations" }],
+  "send_email": [{ "name": "EMAIL" }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Inbox"] }],
   "ratelimits": [
     { "name": "ASK", "namespace_id": "4701", "simple": { "limit": 5, "period": 60 } },
-    { "name": "READ", "namespace_id": "4702", "simple": { "limit": 300, "period": 60 } }
+    { "name": "READ", "namespace_id": "4702", "simple": { "limit": 300, "period": 60 } },
+    { "name": "LOGIN", "namespace_id": "4703", "simple": { "limit": 15, "period": 60 } }
   ],
-  // The address Email Routing hands to this Worker. Empty means no forwarding. See the README.
-  "vars": { "MAIL_TO": "" }
+  // LOGIN_FROM is who sign-in codes come from. Empty means no accounts. See the README.
+  // MAIL_TO is the address Email Routing hands to this Worker. Empty means no forwarding. See the README.
+  "vars": { "LOGIN_FROM": "", "MAIL_TO": "" }
 }

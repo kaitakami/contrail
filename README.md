@@ -12,6 +12,7 @@ Your year of flights, as a passport. Contrail finds the flights buried in your e
 - **Plans change.** Cancellation and rebooking emails update flights you already have. Mark a flight Canceled or Changed and it stays in the logbook without being counted.
 - **Your aircraft.** 3D models built from real dimensions, in the colors of the airline you flew. The hangar lets you turn each one around, or see them all in formation at the same scale.
 - **Something to share.** Posters of your distance, time, delays, spending or favorite aircraft, sized for a story or a post, by day or night. And the whole year as a short upright video, made in your browser.
+- **On all your devices, if you want.** Sign in with a six-digit code sent to your email. No password, and no account needed for anything else.
 - **Nine languages.** English, Spanish, French, German, Italian, Portuguese, Japanese, Korean and Chinese.
 
 ## Run it
@@ -45,7 +46,7 @@ Google Takeout `.mbox` files are streamed, so large ones are fine.
 
 ## Where your mail goes
 
-Emails are read in your browser. The local helper connects straight to your mailbox over TLS, opens it read-only, and keeps your password in memory for that one scan. It only listens on `127.0.0.1` and only answers the Contrail page. Flights are saved in your browser's storage, so download a backup if you care about them. Booking references are kept only as a short fingerprint, enough to match a later change.
+Emails are read in your browser. The local helper connects straight to your mailbox over TLS, opens it read-only, and keeps your password in memory for that one scan. It only listens on `127.0.0.1` and only answers the Contrail page. Flights are saved in your browser's storage, so download a backup if you care about them, or sign in to keep them in your account. Booking references are kept only as a short fingerprint, enough to match a later change.
 
 ### Forwarded mail
 
@@ -55,6 +56,15 @@ This is the one case where a server holds mail, so it is built to hold as little
 - When an email arrives, the server encrypts it with your public key (ECDH P-256, HKDF, AES-256-GCM) and stores only the result. The email passes through the server's memory, and through Cloudflare's mail service, while that happens.
 - Only the browser that asked for the address can list, open or delete its mail. Emails are deleted when you add their flights, or after 90 days. An address nobody opens for a year is deleted too.
 - Requests aren't logged. Clearing your browser's data loses the address and whatever was waiting in it.
+
+### Accounts
+
+Signing in is optional, and only there when the site has it turned on.
+
+- Your account holds your email address and your passport: flights, name and settings. Your emails are never sent.
+- The passport is **not** encrypted against whoever runs the site, so they could read it. Your browser needs it back on a device that has no key, and a lost key would mean a lost passport.
+- Codes work once, for 10 minutes, and stop after three wrong tries. They are stored hashed. IP addresses and browser details aren't stored.
+- Two devices changing things at once is fine: changes are merged. Signing out clears the passport from that device. Deleting the account removes everything from the server and leaves the flights on the device you're using.
 
 If your flights use more than one currency, the page asks [frankfurter.dev](https://frankfurter.dev) for exchange rates. That request contains currency codes and nothing about your flights.
 
@@ -72,7 +82,20 @@ npx wrangler login
 pnpm run deploy
 ```
 
+Before your first deploy, run `npx wrangler d1 create contrail` and put the id it prints in `wrangler.jsonc`, in place of the one there. The free plan is enough, with accounts and forwarding off.
+
 A hosted copy never opens mailboxes over IMAP. That would mean sending passwords to a server.
+
+### Accounts
+
+Codes are sent with Cloudflare's Email Sending, which needs a domain on Cloudflare and the Workers Paid plan. Sign-in is made with [Better Auth](https://better-auth.com).
+
+1. `npx wrangler email sending enable example.com`
+2. `npx wrangler d1 migrations apply contrail --remote`
+3. `openssl rand -base64 32 | npx wrangler secret put BETTER_AUTH_SECRET`
+4. Set `LOGIN_FROM` in `wrangler.jsonc` to the sender, for example `hello@example.com`, and deploy.
+
+To try it on your computer, run `npx wrangler d1 migrations apply contrail --local`, then `npx wrangler dev --var LOGIN_FROM:hello@example.com --var BETTER_AUTH_SECRET:$(openssl rand -hex 32)`. Codes show up in the terminal instead of being sent.
 
 ### Mail forwarding
 

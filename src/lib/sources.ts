@@ -34,8 +34,8 @@ const importMail = (source: Uint8Array) => run<Found[]>({ kind: 'mail', source }
 export interface ScanState { label: string; fraction?: number; found: number }
 
 /** What the server behind this page can do: open mailboxes on your own computer, take forwarded mail on a hosted copy. */
-export const helpers = (): Promise<{ mailbox: boolean; forward: boolean }> =>
-  fetch('./api/health').then(async (r) => { const h = r.ok ? await r.json() : {}; return { mailbox: h.mailbox === true, forward: h.forward === true } }).catch(() => ({ mailbox: false, forward: false }))
+export const helpers = (): Promise<{ mailbox: boolean; forward: boolean; account: boolean }> =>
+  fetch('./api/health').then(async (r) => { const h = r.ok ? await r.json() : {}; return { mailbox: h.mailbox === true, forward: h.forward === true, account: h.account === true } }).catch(() => ({ mailbox: false, forward: false, account: false }))
 
 export interface Mailbox { host: string; port: number; user: string; pass: string }
 

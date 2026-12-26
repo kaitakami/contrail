@@ -1,10 +1,12 @@
-// The hosted copy of Contrail: the static site, and an optional address for forwarding flight emails to.
+// The hosted copy of Contrail: the static site, optional accounts (auth.ts), and an optional address for
+// forwarding flight emails to.
 // An email is locked with its owner's public key as it arrives. What is stored can only be opened by the browser
 // that asked for the address. Nothing is logged.
 import { DurableObject } from 'cloudflare:workers'
+import { handleAuth, handlePassport, type AuthEnv } from './auth.ts'
 import { readKey, seal, toBytes } from '../src/lib/seal.ts'
 
-interface Env {
+interface Env extends AuthEnv {
   INBOX: DurableObjectNamespace<Inbox>
   ASK: RateLimit
   READ: RateLimit
@@ -96,7 +98,13 @@ const no = (status: number) => new Response(null, { status, headers: SAFE })
 async function api(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url), [, , what, id, name, ...rest] = url.pathname.split('/')
   // Opening mailboxes over IMAP would mean sending passwords here, so the hosted copy doesn't offer it.
-  if (what === 'health') return json({ mailbox: false, forward: !!env.MAIL_TO })
+  if (what === 'health') return json({ mailbox: false, forward: !!env.MAIL_TO, account: !!env.LOGIN_FROM })
+  if (env.LOGIN_FROM && (what === 'auth' || what === 'passport')) {
+    const res = what === 'auth' ? await handleAuth(req, env) : await handlePassport(req, env)
+    const out = new Response(res.body, res)
+    for (const [k, v] of Object.entries(SAFE)) out.headers.set(k, v)
+    return out
+  }
   if (what !== 'inbox' || rest.length || !env.MAIL_TO) return no(404)
   const who = req.headers.get('cf-connecting-ip') ?? 'local'
 

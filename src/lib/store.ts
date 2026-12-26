@@ -3,9 +3,10 @@ import { firstLang, type Lang } from './i18n.ts'
 import { fingerprint, sameFlight, type Update } from './merge.ts'
 import { homeCurrency } from './money.ts'
 import { byDate, today, type Units } from './stats.ts'
+import type { Passport } from './sync.ts'
 import type { Flight, Found } from './types.ts'
 
-interface State { flights: Flight[]; name: string; units: Units; currency: string; removed: Pick<Flight, 'date' | 'from' | 'to' | 'number'>[]; ignored: string[]; lang: Lang; /** Follows the system unless chosen */ look: 'auto' | 'day' | 'night' }
+interface State { flights: Flight[]; name: string; units: Units; currency: string; removed: Pick<Flight, 'date' | 'from' | 'to' | 'number'>[]; ignored: string[]; lang: Lang; /** Follows the system unless chosen */ look: 'auto' | 'day' | 'night'; /** What the account held when this device last agreed with it. Saved with the rest, so the two never drift apart. */ synced?: { user: string; base: Passport } }
 const KEY = 'contrail:v1'
 const initial: State = { flights: [], name: '', units: /-(US|GB|LR|MM)$/.test(navigator.language) ? 'mi' : 'km', currency: homeCurrency(), removed: [], ignored: [], lang: firstLang(), look: 'auto' }
 
@@ -13,6 +14,10 @@ let state: State = initial
 try { state = { ...initial, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { /* unreadable storage starts fresh */ }
 const listeners = new Set<() => void>()
 
+// Another tab saved something. Without this, this one would write its old copy over it.
+addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) try { state = { ...initial, ...JSON.parse(e.newValue) }; listeners.forEach((l) => l()) } catch { /* not ours */ } })
+
+export const onChange = (l: () => void) => void listeners.add(l)
 export const current = () => state
 export const useStore = () => useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => state)
 export function update(patch: Partial<State>) {

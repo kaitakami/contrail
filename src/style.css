@@ -301,3 +301,10 @@ input[type=checkbox] { appearance: none; flex: none; width: 24px; height: 24px; 
 .post { display: flex; align-items: center; gap: 10px; font-weight: 600 } .post i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); animation: wait 1.6s ease-in-out infinite alternate } .post[data-in] i { background: var(--ink); animation: none }
 @keyframes wait { to { opacity: .25 } } @media (prefers-reduced-motion: reduce) { .post i { animation: none } }
 .code { display: grid; gap: 10px } .code h3 { font-size: 15px }
+
+.digits input { text-align: center; font-size: 34px !important; font-weight: 700 !important; letter-spacing: .28em; text-indent: .28em; font-variant-numeric: tabular-nums; min-height: 76px !important } .digits input::placeholder { opacity: .28 } .digits input[aria-busy=true] { opacity: .5 }
+.who > span { display: grid; gap: 2px } .who b { overflow: hidden; text-overflow: ellipsis } .who small { font-size: 13px; font-weight: 450; color: var(--muted); text-wrap: pretty } .who + .who { border-top: 0; min-height: 40px; margin-top: -8px } .who .yn { display: flex; gap: 8px; flex: none } .bad { color: var(--bad) }
+.toast[data-plain] { padding: 14px 20px }
+.set-row.who.sure { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 0; padding-bottom: 12px; }
+.set-row.who.sure .yn { justify-content: flex-end; }
+.set-row.who > .link:only-child { margin-left: auto; }

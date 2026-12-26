@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useDeferredValue } from 'react'
+import { AccountRows } from './components/AccountRows.tsx'
 import { Book, Pager } from './components/Book.tsx'
 import { Icon } from './components/Icons.tsx'
 import { type Batch, ImportSheet } from './components/ImportSheet.tsx'
@@ -11,7 +12,9 @@ import { buildPages, type PageDef } from './components/Pages.tsx'
 import { LookupSheet } from './components/LookupSheet.tsx'
 import { Opening } from './components/Opening.tsx'
 import { Landing } from './components/Landing.tsx'
+import { SignIn } from './components/SignIn.tsx'
 import { ShareSheet } from './components/ShareSheet.tsx'
+import { begin, useAccount } from './lib/account.ts'
 import { TONES } from './lib/tones.ts'
 import { LANGS, rich, setLang, t, type Lang } from './lib/i18n.ts'
 import { findIssues, type Issue } from './lib/merge.ts'
@@ -49,13 +52,15 @@ export function App() {
   const [demo, setDemo] = useState<Flight[]>()
   const [page, setPage] = useState<PageDef>()
   // The sky follows once the page has landed. Fading a whole screen while a page turns makes the turn stutter.
-  const [sheet, setSheet] = useState<'import' | 'share' | 'clip' | 'film' | 'lookup' | 'opening'>()
+  const [sheet, setSheet] = useState<'import' | 'share' | 'clip' | 'film' | 'lookup' | 'opening' | 'login'>()
   const [editing, setEditing] = useState<{ flight: Flight; fresh?: boolean }>()
   const [rates, setRates] = useState<Rates>()
   const [dropped, setDropped] = useState<File[]>()
   const [over, setOver] = useState(false)
   const [batches, setBatches] = useState<Batch[]>([])
-  const [undo, setUndo] = useState<{ say: string; back: () => void }>()
+  const [undo, setUndo] = useState<{ say: string; back?: () => void }>()
+  const { state: signed } = useAccount()
+  useEffect(() => void begin(), [])
   const [demoName, setDemoName] = useState<string>()
   const flights = demo ?? mine
   const open = flights.length > 0
@@ -134,10 +139,12 @@ export function App() {
           {open && <button className="round" onClick={() => setSheet('share')} aria-label={t('bar.share')} title={t('bar.share')}><Icon name="share" /></button>}
           <button className="round" popoverTarget="settings" aria-label={t('settings')} title={t('settings')}><Icon name="tune" /></button>
           {open && !demo && <button className="btn primary" onClick={() => start()}><Icon name="plus" size={18} /><span>{t('bar.add')}</span></button>}
+          {!open && signed === 'out' && <button className="btn plain" onClick={() => setSheet('login')}>{t('acc.in')}</button>}
           {!open && REPO && <a className="btn plain" href={REPO}>{t('source')}</a>}
         </div>
       </header>
       <div id="settings" popover="auto" className="settings">
+        <AccountRows onSignIn={() => { document.getElementById('settings')!.hidePopover(); setSheet('login') }} onSay={(say) => setUndo({ say })} />
         <label className="set-row"><span>{t('language')}</span><select value={lang} onChange={(e) => { const l = e.target.value as Lang; void setLang(l).then(() => update({ lang: l })) }}>{Object.entries(LANGS).map(([k, l]) => <option key={k} value={k} lang={k}>{l.name}</option>)}</select></label>
         {choose(t('share.look'), look, [['auto', t('look.auto')], ['day', t('look.day')], ['night', t('look.night')]], (v) => update({ look: v }))}
         {choose<Units>(t('units'), units, [['mi', 'mi'], ['km', 'km']], (v) => update({ units: v }))}
@@ -151,12 +158,13 @@ export function App() {
             <div className="log-head"><h2>{t('logbook')}</h2></div>
             <Issues issues={issues} onIgnore={ignore} onAdd={(i) => setEditing({ flight: missing(i), fresh: true })} onTook={(other) => change(t('toast.changed'), { ...other, status: 'changed' })} />
             <Logbook flights={shown} units={units} onEdit={demo ? undefined : (flight) => setEditing({ flight })} />
-            {!demo && <p className="fine">{rich('log.fine', {}, (s) => <button className="link" onClick={backup}>{s}</button>)}</p>}
+            {!demo && <p className="fine">{rich(signed === 'in' ? 'acc.kept' : 'log.fine', {}, (s) => <button className="link" onClick={backup}>{s}</button>)}{signed === 'out' && <> {rich('acc.nudge', {}, (s) => <button className="link" onClick={() => setSheet('login')}>{s}</button>)}</>}</p>}
           </section>
         )}
       </main>
 
-      {undo && !demo && <div className="toast" role="status"><span>{undo.say}</span><button className="btn quiet" onClick={() => { undo.back(); setUndo(undefined) }}>{t('undo')}</button></div>}
+      {undo && !demo && <div className="toast" role="status" data-plain={!undo.back || undefined}><span>{undo.say}</span>{undo.back && <button className="btn quiet" onClick={() => { undo.back!(); setUndo(undefined) }}>{t('undo')}</button>}</div>}
+      {sheet === 'login' && <SignIn onClose={() => setSheet(undefined)} onDone={() => { setSheet(undefined); setDemo(undefined); setUndo({ say: t('acc.welcome') }) }} />}
       {over && !sheet && <div className="over"><p>{t('drop')}</p></div>}
       {sheet === 'import' && <ImportSheet start="home" dropped={dropped} batches={batches} setBatches={setBatches} onClose={() => setSheet(undefined)} onDone={(dates, added) => {
         setBatches([])

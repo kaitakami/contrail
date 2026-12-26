@@ -17,6 +17,7 @@
     "deploy": "pnpm build && wrangler deploy"
   },
   "dependencies": {
+    "better-auth": "^1.7.32",
     "d3-geo": "^3.1.2",
     "fflate": "^0.8.4",
     "imapflow": "^2.15.2",
