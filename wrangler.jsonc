@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "contrail",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Only /api runs code. Everything else is a file, with the headers in public/_headers.
+  "assets": { "directory": "dist", "run_worker_first": ["/api/*"] },
+  // Inbox addresses would end up in request logs, so there are none.
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "INBOX", "class_name": "Inbox" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Inbox"] }],
+  "ratelimits": [
+    { "name": "ASK", "namespace_id": "4701", "simple": { "limit": 5, "period": 60 } },
+    { "name": "READ", "namespace_id": "4702", "simple": { "limit": 300, "period": 60 } }
+  ],
+  // The address Email Routing hands to this Worker. Empty means no forwarding. See the README.
+  "vars": { "MAIL_TO": "" }
+}
