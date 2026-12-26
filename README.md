@@ -135,6 +135,7 @@ When times are missing, flight time is estimated from distance.
 
 - **A language:** copy `src/locales/en.ts`, translate it, and register it in `src/lib/i18n.ts`. The build fails if a line is missing.
 - **An aircraft or an airline's colors:** one line each in `src/lib/fleet.ts`. Logos are SVGs in `public/airlines`, listed in `src/lib/logos.ts`.
+- **The landing page's pictures:** the same aircraft, photographed in Blender. `scripts/models.html` exports them and `scripts/render.py` takes the pictures.
 
 ## Credits
 

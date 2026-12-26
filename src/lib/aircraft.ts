@@ -66,10 +66,49 @@ export function artOf(code: string | undefined, L: Livery): Promise<Art | undefi
   return p
 }
 
-function skin(T: Type, L: Livery, name: string, art: Art | undefined, noseLen: number, tailLen: number) {
+type Shape = (x: number) => { r: number; y: number }
+/** The body's radius and how far its middle sits off the axis, both as shares of half its height. */
+const shapeOf = (T: Type, noseLen: number, tailLen: number): Shape => (x) => {
+  let r = 1, y = 0
+  if (x < noseLen) { const u = x / noseLen; r = (1 - (1 - u) ** 2.2) ** 0.56; y = -0.27 * (1 - u) ** 2.3 }
+  const back = x - (T.length - tailLen)
+  if (back > 0) { const v = back / tailLen; r = 1 - 0.92 * v ** 1.75; y = 0.6 * v ** 1.65 }
+  return { r, y }
+}
+
+/** The flight deck's windows, worked out point by point on the real surface, so they wrap around the nose the way glass does. */
+function flightDeck(g: CanvasRenderingContext2D, T: Type, shape: Shape, noseLen: number, px: number, H: number) {
+  const R = T.tall / 2, wide = Math.ceil(noseLen * 0.8 * px), glass = document.createElement('canvas'), img = new ImageData(wide, H), d = img.data
+  const up = T.hump ? 0.42 : 0, sill = 0.27 + up, brow = 0.63 + up, from = noseLen * (T.hump ? 0.5 : 0.47), size = T.tall / 6, soft = 1.1 / px
+  // Edges in degrees around the pilots: two panes ahead, then two on each side.
+  const panes = [[1.6, 33], [36, 67], [70, 97]]
+  const box = (a: number, b: number, w: number, h: number, c: number) => { const x = Math.abs(a) - w + c, y = Math.abs(b) - h + c; return Math.hypot(Math.max(x, 0), Math.max(y, 0)) + Math.min(Math.max(x, y), 0) - c }
+  const put = (i: number, rgb: number[], k: number) => { if (k <= 0) return; const was = d[i + 3] / 255, now = k + was * (1 - k); for (let n = 0; n < 3; n++) d[i + n] = (rgb[n] * k + d[i + n] * was * (1 - k)) / now; d[i + 3] = now * 255 }
+  for (let px_ = 1; px_ < wide; px_++) {
+    const x = px_ / px, { r, y } = shape(x)
+    for (let row = 0; row < H; row++) {
+      const a = (row / H) * 2 * Math.PI, h = y - Math.cos(a) * r, z = Math.abs(Math.sin(a)) * r * T.wide / 2
+      if (h < sill - 0.25 || h > brow + 0.35) continue
+      const deg = Math.atan2(z, from - x) / rad, arc = 2.35 * size * rad
+      // The last pane is cut short at the top and its sill climbs.
+      const back = Math.max(0, (deg - 55) / 42), low = (sill + 0.05 * back) * R, high = (brow - 0.07 * back * back) * R, mid = (low + high) / 2, half = (high - low) / 2, at = h * R - mid
+      const i = (row * wide + px_) * 4
+      if (T.mask) put(i, [20, 24, 30], ease(soft, -soft, box(deg * arc, at, 106 * arc, half + 0.2 * size, 0.62 * size)))
+      let near = 9
+      for (const [a0, a1] of panes) near = Math.min(near, box((deg - (a0 + a1) / 2) * arc, at, ((a1 - a0) / 2) * arc, half, 0.13 * size))
+      if (!T.mask) put(i, [92, 100, 110], 0.7 * ease(soft, -soft, near - 0.05 * size))
+      put(i, T.mask ? [44, 56, 70] : [22, 28, 36], ease(soft, -soft, near))
+    }
+  }
+  glass.width = wide; glass.height = H; glass.getContext('2d')!.putImageData(img, 0, 0)
+  g.save(); g.resetTransform(); g.drawImage(glass, 0, 0); g.restore()
+}
+
+function skin(T: Type, L: Livery, name: string, art: Art | undefined, noseLen: number, tailLen: number, shape: Shape, detail: number, glow?: HTMLCanvasElement) {
   const W = 4096, H = 1024, c = document.createElement('canvas')
-  c.width = W; c.height = H
+  c.width = W * detail; c.height = H * detail
   const g = c.getContext('2d')!, px = W / T.length, around = H / (Math.PI * (T.wide + T.tall) / 2)
+  g.scale(detail, detail)
   g.fillStyle = L.body; g.fillRect(0, 0, W, H)
   // The rear of the body in the tail's color, cut on a curve.
   if (L.tail) {
@@ -77,27 +116,34 @@ function skin(T: Type, L: Livery, name: string, art: Art | undefined, noseLen: n
     const a = W - tailLen * px * 1.12
     g.beginPath(); g.moveTo(W, 0); g.lineTo(a + 520, 0); g.quadraticCurveTo(a + 260, H * 0.25, a, H / 2); g.quadraticCurveTo(a + 260, H * 0.75, a + 520, H); g.lineTo(W, H); g.fill()
   }
+  const lamp = glow?.getContext('2d')
+  if (glow && lamp) { glow.width = W * detail; glow.height = H * detail; lamp.scale(detail, detail); lamp.fillStyle = '#000'; lamp.fillRect(0, 0, W, H) }
   // Grey belly, as nearly every airliner has.
-  for (const y of [0, H]) { const s = y ? -1 : 1, b = g.createLinearGradient(0, y, 0, y + s * H * 0.13); b.addColorStop(0, 'rgba(150,157,166,.75)'); b.addColorStop(0.9, 'rgba(150,157,166,.6)'); b.addColorStop(1, 'rgba(150,157,166,0)'); g.fillStyle = b; g.fillRect(0, Math.min(y, y + s * H * 0.13), W - tailLen * px * 0.6, H * 0.13) }
+  const belly = document.createElement('canvas'), q = belly.getContext('2d')!; belly.width = W; belly.height = 128
+  const down = q.createLinearGradient(0, 0, 0, 128); down.addColorStop(0, 'rgba(150,157,166,.75)'); down.addColorStop(0.88, 'rgba(150,157,166,.6)'); down.addColorStop(1, 'rgba(150,157,166,0)'); q.fillStyle = down; q.fillRect(0, 0, W, 128)
+  const ends = q.createLinearGradient(0, 0, W, 0); for (const [k, a] of [[0, 1], [1 - (tailLen * 1.5) / T.length, 1], [1 - (tailLen * 0.5) / T.length, 0]]) ends.addColorStop(k, `rgba(0,0,0,${a})`); q.globalCompositeOperation = 'destination-in'; q.fillStyle = ends; q.fillRect(0, 0, W, 128)
+  g.drawImage(belly, 0, 0, W, H * 0.13); g.save(); g.translate(0, H); g.scale(1, -1); g.drawImage(belly, 0, 0, W, H * 0.13); g.restore()
   // Panel seams, faint enough to be felt more than seen.
   g.strokeStyle = 'rgba(60,70,82,.10)'; g.lineWidth = 1.5
   for (let x = noseLen * px; x < W; x += px * 2.9) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke() }
 
-  const side = (draw: () => void) => { for (const r of [0, 1]) { g.save(); if (r) { g.translate(0, H / 2); g.scale(1, -1); g.translate(0, H / 2 - H) } draw(); g.restore() } }
+  const side = (draw: () => void) => { for (const r of [0, 1]) { const both = lamp ? [g, lamp] : [g]; for (const q of both) { q.save(); if (r) { q.translate(0, H / 2); q.scale(1, -1); q.translate(0, H / 2 - H) } } draw(); for (const q of both) q.restore() } }
   const waist = H * 0.75, level = waist - 0.22 * T.tall * around * 0.5
   const start = noseLen * 1.12, end = T.length - tailLen * 0.62
   const big = T.wide > 4.5
-  const doors = T.mount === 'wing' && T.length > 30 ? [start - 0.6, ...(big ? [T.length * 0.31, T.length * 0.66] : []), end + 0.7] : [start - 0.4, end + 0.5]
+  const doors = T.mount === 'wing' && T.length > 30 ? [start - 0.6, ...(big ? [T.length * 0.31, T.length * 0.66] : []), end - 0.6] : [start - 0.4, end + 0.5]
   side(() => {
     const dw = (big ? 1.05 : 0.82) * px, dh = 1.85 * around
     g.strokeStyle = 'rgba(40,48,58,.42)'; g.lineWidth = 2.6
-    for (const d of doors) { g.beginPath(); g.roundRect(d * px - dw / 2, level - dh * 0.42, dw, dh, 12); g.stroke() }
+    for (const d of doors) { g.beginPath(); g.roundRect(d * px - dw / 2, level - dh * 0.42, dw, dh, 12); g.stroke(); g.fillStyle = '#20262d'; g.beginPath(); g.roundRect(d * px - 0.1 * px, level - 0.16 * around, 0.2 * px, 0.32 * around, 0.1 * px); g.fill() }
     for (const row of T.decks ? [level, level - 2.55 * around] : [level]) {
       for (let x = start + 0.5; x < end; x += 0.56) {
         if (doors.some((d) => Math.abs(d - x) < (big ? 0.85 : 0.72))) continue
         const w = 0.27 * px, h = 0.4 * around
         g.fillStyle = 'rgba(120,130,142,.35)'; g.beginPath(); g.roundRect(x * px - w / 2 - 2, row - h / 2 - 2, w + 4, h + 4, w / 2); g.fill()
         g.fillStyle = '#20262d'; g.beginPath(); g.roundRect(x * px - w / 2, row - h / 2, w, h, w / 2); g.fill()
+        // Some blinds are down.
+        if (lamp && (x * 97.3) % 5 > 0.9) { lamp.fillStyle = (x * 41.7) % 3 > 1 ? '#ffd9a0' : '#b98a52'; lamp.beginPath(); lamp.roundRect(x * px - w / 2, row - h / 2, w, h, w / 2); lamp.fill() }
       }
     }
     if (T.hump) for (let x = start - 1.2; x < T.length * (T.hump - 0.05); x += 0.56) { g.fillStyle = '#20262d'; g.beginPath(); g.roundRect(x * px, level - 2.75 * around, 0.25 * px, 0.36 * around, 5); g.fill() }
@@ -118,14 +164,7 @@ function skin(T: Type, L: Livery, name: string, art: Art | undefined, noseLen: n
     }
     g.restore()
   }
-  // Cockpit windows: three panes a side, meeting at the centre line.
-  const deg = H / 360, n = noseLen * px, up = T.hump ? 18 : 0
-  const pane = (pts: number[][], fill: string) => { for (const s of [1, -1]) { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, a], i) => g[i ? 'lineTo' : 'moveTo'](x * n, H / 2 + s * a * deg)); g.closePath(); g.fill() } }
-  if (T.mask) pane([[0.3, 0], [0.29, 36], [0.355, 70 - up], [0.41, 76 - up], [0.6, 77 - up], [0.7, 60 - up], [0.59, 48], [0.485, 26], [0.482, 0]], '#1b2027')
-  const glass = '#12171d'
-  pane([[0.315, 2.5], [0.305, 33], [0.445, 27], [0.47, 2.5]], glass)
-  pane([[0.31, 36.5], [0.365, 66 - up], [0.545, 50 - up / 2], [0.455, 30]], glass)
-  pane([[0.385, 68.5 - up], [0.56, 71 - up], [0.66, 61 - up], [0.565, 53 - up / 2]], glass)
+  flightDeck(g, T, shape, noseLen, px * detail, H * detail)
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16
   return t
@@ -164,7 +203,7 @@ function finPaint(L: Livery, ribs: Rib[], art?: Art) {
       const most = m.chord * (names ? 0.84 : 0.98); if (w > most) { w = most; h = w / r }
       g.translate(m.lead + m.chord * 0.5, up(y)); if (far && (LETTERS.test(art.code) || names)) g.scale(-1, 1)
       g.drawImage(i, -w / 2, -h / 2, w, h)
-    } else if (!art) {
+    } else if (!art?.code) {
       const m = at(mix(foot, y1, 0.5)); g.fillStyle = L.accent; g.translate(m.lead + m.chord / 2, up(mix(foot, y1, 0.42))); g.rotate(-14 * rad); g.fillRect(-1200, -60, 2400, 120)
     }
     return c
@@ -179,6 +218,8 @@ function finPaint(L: Livery, ribs: Rib[], art?: Art) {
       g.setTransform(side ? 1 : -1, 0, 0, 1, N, 0)
       g.drawImage(from, (x1 - x) * s, Math.min(H - 1, (1 - v) * H), Math.max(1, chord * s), 1, 0, row, N, 1)
     }
+    // The rudder's hinge, and its two halves.
+    g.strokeStyle = 'rgba(20,28,40,.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(N * 0.69, 20); g.lineTo(N * 0.69, N * 0.86); g.moveTo(N * 0.69, N * 0.46); g.lineTo(N, N * 0.46); g.stroke()
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16
   return t
@@ -211,23 +252,17 @@ function fanFace() {
 }
 
 /** Nose toward +x, up is +y, one unit is one metre. */
-export function buildAircraft(T: Type, L: Livery, name = '', art?: Art) {
+export function buildAircraft(T: Type, L: Livery, name = '', art?: Art, detail = 1, lit = false) {
   const plane = new THREE.Group()
   const gloss = (o: THREE.MeshPhysicalMaterialParameters) => new THREE.MeshPhysicalMaterial({ roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.18, side: THREE.DoubleSide, ...o })
   const R = T.tall / 2, half = T.span / 2, nose = T.length / 2
   const noseLen = T.tall * 1.55, tailLen = T.tall * (T.length / T.tall > 9 ? 3.3 : 2.9)
   const wingMat = gloss({ map: wingPaint(), roughness: 0.45, clearcoat: 0.3 }), metal = new THREE.MeshStandardMaterial({ color: '#c9ced4', metalness: 0.95, roughness: 0.24, side: THREE.DoubleSide })
-  const cowl = gloss({ color: L.engine }), dark = new THREE.MeshStandardMaterial({ color: '#23272c', roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide })
+  const cowl = gloss({ color: L.engine }), trim = gloss({ color: '#dfe3e8' }), dark = new THREE.MeshStandardMaterial({ color: '#23272c', roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide })
 
   // Body
-  const body = (x: number) => {
-    let r = 1, y = 0
-    if (x < noseLen) { const u = x / noseLen; r = (1 - (1 - u) ** 2.05) ** 0.6; y = -0.24 * (1 - u) ** 2.2 }
-    const back = x - (T.length - tailLen)
-    if (back > 0) { const v = back / tailLen; r = 1 - 0.92 * v ** 1.75; y = 0.6 * v ** 1.65 }
-    return { r, y }
-  }
-  const points: number[] = [], uv: number[] = [], S = 110, A = 72
+  const body = shapeOf(T, noseLen, tailLen)
+  const points: number[] = [], uv: number[] = [], S = 110 * detail, A = 72 * detail
   for (let i = 0; i <= S; i++) {
     const k = i / S, s = k < 0.3 ? (noseLen * 1.1 * (1 - Math.cos((k / 0.3) * Math.PI / 2))) / T.length : mix((noseLen * 1.1) / T.length, 1, (k - 0.3) / 0.7)
     const { r, y } = body(s * T.length)
@@ -238,7 +273,9 @@ export function buildAircraft(T: Type, L: Livery, name = '', art?: Art) {
       uv.push(s, j / A)
     }
   }
-  plane.add(mesh(points, uv, S + 1, A + 1, gloss({ map: skin(T, L, name, art, noseLen, tailLen) })))
+  const glow = lit ? document.createElement('canvas') : undefined, coat = gloss({ map: skin(T, L, name, art, noseLen, tailLen, body, detail, glow) })
+  if (glow) { coat.emissive.set('#ffffff'); coat.emissiveMap = new THREE.CanvasTexture(glow) }
+  plane.add(mesh(points, uv, S + 1, A + 1, coat))
 
   // Wings
   const high = T.mount === 'prop', rear = T.mount === 'tail'
@@ -258,9 +295,9 @@ export function buildAircraft(T: Type, L: Livery, name = '', art?: Art) {
     let { x, y, z } = last
     const n = 12, step = o.height / n
     for (let i = 1; i <= n; i++) {
-      const t = i / n, lean = mix(last.lean, o.lean, Math.min(1, t / o.round) ** 0.9)
-      y += Math.sin(lean) * step; z += Math.cos(lean) * step; x -= step * Math.tan(o.sweep * rad)
-      out.push({ x, y, z, chord: mix(last.chord, o.end, t ** 0.85), thick: 0.085, lean })
+      const t = i / n, lean = mix(last.lean, o.lean, Math.min(1, t / o.round) ** 1.25)
+      y += Math.sin(lean) * step; z += Math.cos(lean) * step; x -= step * Math.tan(mix(T.sweep, o.sweep, Math.min(1, t * 1.6)) * rad)
+      out.push({ x, y, z, chord: mix(last.chord, o.end, t ** 1.15), thick: mix(last.thick, 0.08, t), lean })
     }
     return out
   }
@@ -276,6 +313,13 @@ export function buildAircraft(T: Type, L: Livery, name = '', art?: Art) {
   if (T.tip === 'fence') wing.add(loft([-1, 0, 1].map((k) => ({ x: last.x - Math.abs(k) * 1.1, y: last.y + k * 1.15, z: last.z, chord: last.chord * (k ? 0.45 : 0.95), thick: 0.05, lean: 90 * rad })), wingMat))
   wing.add(loft(ribs, wingMat))
 
+  // The pods under the trailing edge that the flaps slide out on.
+  if (!high) for (const t of rear ? [0.3, 0.6] : [0.2, 0.42, 0.58, 0.73]) {
+    const w = wingAt(t), len = Math.max(1.6, w.chord * 0.36), pod = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), trim)
+    pod.scale.set(len, len * 0.115, len * 0.085); pod.rotation.z = 0.05
+    pod.position.set(w.x - w.chord * 0.86, w.y - w.chord * 0.035 - len * 0.05, w.z); pod.castShadow = pod.receiveShadow = true; wing.add(pod)
+  }
+
   // Engines
   const D = T.engine
   const engine = () => {
@@ -289,12 +333,13 @@ export function buildAircraft(T: Type, L: Livery, name = '', art?: Art) {
     turn([[0.36, -1.7], [0.3, -1.95], [0.02, -2.2]], dark)
     const fan = new THREE.Mesh(new THREE.CircleGeometry(D * 0.425, 48), new THREE.MeshStandardMaterial({ map: fanFace(), roughness: 0.5, metalness: 0.3 }))
     fan.rotation.y = Math.PI / 2; fan.position.x = -0.3 * D; g.add(fan)
+    turn([[0.24, -0.3], [0.2, -0.22], [0.11, -0.13], [0.001, -0.08]], dark)
     return g
   }
   if (T.mount === 'wing') for (const t of T.engines === 4 ? [0.37, 0.66] : [D > 2.8 ? 0.305 : 0.29]) {
     const w = wingAt(t), e = engine(), low = Math.max(0.6, 0.57 * D + 0.1 * D)
     e.position.set(w.x + D * 1.3, w.y - low, w.z); wing.add(e)
-    const pylon = loft([{ x: w.x + D * 0.75, y: w.y - low + D * 0.42, z: w.z, chord: D * 2, thick: 0.1, lean: 90 * rad }, { x: w.x + D * 0.12, y: w.y + w.chord * 0.03, z: w.z, chord: w.chord * 0.7, thick: 0.05, lean: 90 * rad }], cowl)
+    const pylon = loft([{ x: w.x + D * 0.75, y: w.y - low + D * 0.42, z: w.z, chord: D * 2, thick: 0.1, lean: 90 * rad }, { x: w.x + D * 0.12, y: w.y + w.chord * 0.03, z: w.z, chord: w.chord * 0.7, thick: 0.05, lean: 90 * rad }], trim)
     wing.add(pylon)
   }
   if (high) {
@@ -308,8 +353,11 @@ export function buildAircraft(T: Type, L: Livery, name = '', art?: Art) {
   // Fairing where the wing meets the body.
   if (!high) { const f = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), gloss({ color: '#b9c0c8' })); f.scale.set(root * 0.88, R * 0.42, T.wide * 0.5); f.position.set(rootX - root * 0.52, -R * 0.72, 0); f.receiveShadow = true; plane.add(f) }
 
+  // Aerials.
+  for (const [k, s] of [[0.2, 1], [0.47, 1], [0.3, -1], [0.62, -1]]) { const h = R * 0.1, a = loft([{ x: nose - T.length * k, y: s * R * 0.98, z: 0, chord: h * 1.5, thick: 0.08, lean: 90 * rad }, { x: nose - T.length * k - h * 0.7, y: s * (R + h), z: 0, chord: h * 0.7, thick: 0.06, lean: 90 * rad }], trim); if (T.length > 30) plane.add(a) }
+
   // Tail
-  const fh = T.span * (rear ? 0.155 : high ? 0.165 : 0.172), end = -nose, top = R * 0.72
+  const fh = T.span * (rear ? 0.155 : high ? 0.165 : 0.16), end = -nose, top = R * 0.72
   const fin = (t: number, chord: number): Rib => ({ x: end + fh * (high ? 1.15 : 1.22) - t * fh * (high ? 0.62 : 0.84), y: top + t * fh, z: 0, chord: chord * fh, thick: 0.095, lean: 90 * rad })
   const base = fin(0, 1.1)
   const finRibs = [{ ...base, x: base.x + fh * 0.42, y: top - R * 0.1, chord: fh * 1.52, thick: 0.05 }, { ...fin(0.09, 1.02), x: base.x + fh * 0.05, chord: fh * 1.16 }, fin(0.2, 0.965), fin(0.6, 0.675), fin(1, 0.38), { ...fin(1.02, 0.3), thick: 0.02 }]

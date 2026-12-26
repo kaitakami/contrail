@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><base href="/"><title>Models</title>
+<!-- Hands the aircraft on the landing page to Blender. Run `npx vite`, open /scripts/models.html, and save each file.
+     Then `blender -b -P scripts/render.py -- <folder with the files>` makes the pictures in public/stills. -->
+<script type="module">
+import '/src/window.css'
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
+import { artOf, buildAircraft } from '/src/lib/aircraft.ts'
+import { airlineName } from '/src/lib/airlines.ts'
+import { liveryOf, typeOf } from '/src/lib/fleet.ts'
+import { AIRLINER, FLEET } from '/src/lib/sample.ts'
+
+/** Contrail's own aircraft has the name on it in our lettering, big, and the trail from the logo on its tail. */
+async function ours() {
+  await document.fonts.load('800 100px Anybody')
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1500; c.height = 300
+  g.font = '800 250px Anybody'; g.fontStretch = 'ultra-expanded'; const m = g.measureText('Contrail'); c.width = Math.ceil(m.width) + 8
+  g.font = '800 250px Anybody'; g.fontStretch = 'ultra-expanded'; g.fillStyle = AIRLINER.livery.title; g.fillText('Contrail', 4, 235)
+  return { code: '', name: c, ratio: c.width / c.height }
+}
+const save = async (name, plane) => {
+  const file = await new GLTFExporter().parseAsync(plane, { binary: true, maxTextureSize: 8192 }), a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([file])); a.download = `${name}.glb`; a.textContent = name; document.body.append(a, ' '); if (location.hash === '#save') a.click()
+}
+await save('hero', buildAircraft(typeOf(AIRLINER.type), AIRLINER.livery, 'Contrail', await ours(), 2, true))
+if (!location.search) for (const [aircraft, code] of FLEET) { const L = liveryOf(code); await save(aircraft.toLowerCase().replaceAll(' ', '-'), buildAircraft(typeOf(aircraft), L, airlineName(code), await artOf(code, L), 2)) }
+document.title = 'Ready'
+</script>

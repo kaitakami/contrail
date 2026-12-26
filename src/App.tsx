@@ -152,7 +152,7 @@ export function App() {
       </div>
 
       <main>
-        {open ? <div className="stage"><Viewer key={phone ? 'p' : 'b'} pages={pages} extra={doors} onPage={setPage} /></div> : <Landing lang={lang} onStart={() => start()} onSample={sample} />}
+        {open ? <div className="stage"><Viewer key={phone ? 'p' : 'b'} pages={pages} extra={doors} onPage={setPage} /></div> : <Landing night={night} lang={lang} onStart={() => start()} onSample={sample} />}
         {open && (
           <section className="logbook" aria-label={t('logbook')} ref={log}>
             <div className="log-head"><h2>{t('logbook')}</h2></div>

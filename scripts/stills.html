@@ -1,27 +1,15 @@
-<!doctype html><meta charset="utf-8"><title>Stills</title>
-<!-- Makes the pictures in public/stills, which the landing page shows instead of drawing them itself.
-     Run `npx vite`, open /scripts/stills.html and save each picture under its name. -->
+<!doctype html><meta charset="utf-8"><base href="/"><title>Stills</title>
+<!-- Makes the planets on the posters in public/stills, which the landing page shows instead of drawing them itself.
+     Run `npx vite`, open /scripts/stills.html and save each picture under its name.
+     The aircraft come from models.html. -->
 <style>body { background: #a5cff0; font: 14px system-ui } img { display: block; max-width: 700px }</style>
 <script type="module">
 import '/src/window.css'
-import { AIRLINER, FLEET } from '/src/lib/sample.ts'
-import { buildAircraft, photograph, studio } from '/src/lib/aircraft.ts'
-import { airlineName } from '/src/lib/airlines.ts'
-import { liveryOf, typeOf } from '/src/lib/fleet.ts'
 import { drawScene, gather } from '/src/lib/share.ts'
 import { summarize, today } from '/src/lib/stats.ts'
 import { demoFlights } from '/src/lib/store.ts'
-import { photo } from '/src/components/Aircraft.tsx'
 
 const save = (name, c, q = 0.86) => { const i = new Image(); i.id = name; i.src = c.toDataURL('image/webp', q); document.body.append(name, i) }
-
-// The aircraft at the top, from its right, so it flies the way people read.
-{ const s = studio(), T = typeOf(AIRLINER.type), plane = buildAircraft(T, AIRLINER.livery, 'Contrail'), [turn, tilt, w, h] = [66, 7, 1600, 640]
-  s.renderer.setSize(w, h, false); s.scene.add(plane)
-  const f = s.fit(plane, turn, tilt, w, h); s.aim(turn, tilt, f.metres, w, h, f.at); s.renderer.render(s.scene, s.camera)
-  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(s.renderer.domElement, 0, 0); save('hero', c) }
-
-for (const [aircraft, airline] of FLEET) save(aircraft.toLowerCase().replaceAll(' ', '-'), await photograph(typeOf(aircraft), liveryOf(airline), airlineName(airline), airline, 'front', 760, 350, 76))
 
 const s = summarize(demoFlights().filter((f) => f.date.startsWith(today().slice(0, 4))), 'USD')
 for (const [subject, base] of [['distance', 396], ['aircraft', 470]]) {

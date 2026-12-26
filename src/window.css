@@ -7,13 +7,13 @@
 :root { --type: Anybody, -apple-system, "SF Pro Display", system-ui, sans-serif }
 
 /* 1. Shape */
-.btn, .round, .seg, .seg button, .doors .btn, .sheet-in, .settings, .toast, .drop, .batches li, .copy, .problem, .form input, .form textarea, select, .j-bar, .g-side, .g-tip, .g-trip, .h-strip, .h-strip li button, .h-lines button, .t-took li, .tour .t-fleet, .logbook .issues, .page .p-btn, .mark, .src, .over, .ac ul, .ac li { corner-shape: squircle; border-radius: var(--r) }
+.btn, .round, .seg, .seg button, .doors .btn, .sheet-in, .settings, .toast, .drop, .batches li, .copy, .problem, .form input, .form textarea, select, .j-bar, .g-side, .g-tip, .g-trip, .h-strip, .h-strip li button, .h-lines button, .t-took li, .logbook .issues, .page .p-btn, .mark, .src, .over, .ac ul, .ac li { corner-shape: squircle; border-radius: var(--r) }
 .btn { --r: 17px } .btn.big { --r: 24px } .round { --r: 17px } .round.small { --r: 15px } .seg { --r: 18px } .seg button { --r: 15px } select { --r: 17px }
 .sheet-in { --r: 52px } .settings { --r: 40px } .toast { --r: 26px } .drop { --r: 34px } .batches li, .copy, .problem, .form input, .form textarea { --r: 22px } .j-bar, .h-strip { --r: 40px } .g-side { --r: 52px } .g-tip, .ac ul { --r: 30px } .g-trip, .h-strip li button { --r: 26px } .h-lines button { --r: 17px } .ac li { --r: 20px }
-.t-took li { --r: 72px } .tour .t-fleet { --r: 110px } .logbook .issues { --r: 38px } .page .p-btn { --r: 20px } .mark { --r: 18px } .src { --r: 21px } .over { --r: 60px }
+.t-took li { --r: 52px } .logbook .issues { --r: 38px } .page .p-btn { --r: 20px } .mark { --r: 18px } .src { --r: 21px } .over { --r: 60px }
 /* Firefox can't bend corners yet, but it can cut the same curve out. A cut takes the shadow with it, so the few boxes that float keep a plain arc there. */
 @supports not (corner-shape: squircle) {
-  .btn, .round, .seg, .seg button, .batches li, .copy, .problem, .j-bar .play, .g-trip, .h-strip li button, .h-lines button, .t-took li, .tour .t-fleet, .logbook .issues, .page .p-btn, .mark, .src, .sheet-in, .g-side, .ac li {
+  .btn, .round, .seg, .seg button, .batches li, .copy, .problem, .j-bar .play, .g-trip, .h-strip li button, .h-lines button, .t-took li, .logbook .issues, .page .p-btn, .mark, .src, .sheet-in, .g-side, .ac li {
     --c: calc(var(--r) * .1);
     clip-path: shape(from 0 var(--r), curve to var(--r) 0 with 0 var(--c) / var(--c) 0, hline to calc(100% - var(--r)), curve to 100% var(--r) with calc(100% - var(--c)) 0 / 100% var(--c), vline to calc(100% - var(--r)), curve to calc(100% - var(--r)) 100% with 100% calc(100% - var(--c)) / calc(100% - var(--c)) 100%, hline to var(--r), curve to 0 calc(100% - var(--r)) with var(--c) 100% / 0 calc(100% - var(--c)), close);
     border-radius: 0
@@ -35,7 +35,7 @@
 .p-name { font-weight: 770; font-stretch: 112%; letter-spacing: -.025em } .p-mid { font-weight: 770 }
 .id-grid dd, .p-three dd { font-weight: 740; font-stretch: 112%; letter-spacing: -.02em } .p-lines span { font-weight: 740; font-stretch: 118%; letter-spacing: 0 } .p-lines b, .p-list b { font-weight: 640; letter-spacing: -.015em } .p-credits b { font-weight: 640; font-stretch: 108% }
 .intro h1 { max-width: 14em; font-weight: 790; font-stretch: 128%; letter-spacing: -.03em; line-height: .96; font-size: clamp(2.6rem, 5.1vw, 5rem) }
-.tour h2 { font-weight: 780; font-stretch: 124%; letter-spacing: -.028em; line-height: 1 } .tour h3 { font-weight: 740; font-stretch: 114%; letter-spacing: -.02em }
+.tour h2 { font-weight: 780; font-stretch: 124%; letter-spacing: -.028em; line-height: 1 } .tour h3 { font-size: 21px; text-wrap: balance; font-weight: 740; font-stretch: 110%; letter-spacing: -.02em }
 .log-head h2, .g-side h2, .h-name h2, .j-now h2, .j-end h2, .o-title, .o-count p, .o-plane h2, .o-stamps h2 { font-weight: 780; font-stretch: 122%; letter-spacing: -.028em } .o-title { font-stretch: 140% } .o-count p { font-stretch: 134%; letter-spacing: -.03em }
 .log time { font-weight: 740; font-stretch: 116% } .l-codes { font-weight: 680; font-stretch: 112% } .l-nums b { font-weight: 660 } .sheet-in > header h2 { font-weight: 700; font-stretch: 114% } .sources b { font-weight: 660; font-stretch: 106% }
 .h-name dd, .j-top dd { font-weight: 720; font-stretch: 112%; letter-spacing: -.02em } .g-tip h3, .h-strip b { font-weight: 660 }
