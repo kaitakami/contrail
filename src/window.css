@@ -1,0 +1,67 @@
+/* The look, on top of style.css. Three ideas:
+   1. Shape: every box and button has the corners of a cabin window, which keep curving instead of joining a line to an arc.
+   2. Lettering: Anybody, drawn on that same outline, stretched to fit (see lib/type.ts).
+   3. Colour: one sky blue and one navy, both flat (see lib/tones.ts). */
+@font-face { font-family: Anybody; src: url(/type/anybody.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215 }
+@font-face { font-family: Anybody; src: url(/type/anybody-ext.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0 }
+:root { --type: Anybody, -apple-system, "SF Pro Display", system-ui, sans-serif }
+
+/* 1. Shape */
+.btn, .round, .seg, .seg button, .doors .btn, .sheet-in, .settings, .toast, .drop, .batches li, .copy, .problem, .form input, .form textarea, select, .j-bar, .g-side, .g-tip, .g-trip, .h-strip, .h-strip li button, .h-lines button, .t-took li, .tour .t-fleet, .logbook .issues, .page .p-btn, .mark, .src, .over, .ac ul, .ac li { corner-shape: squircle; border-radius: var(--r) }
+.btn { --r: 17px } .btn.big { --r: 24px } .round { --r: 17px } .round.small { --r: 15px } .seg { --r: 18px } .seg button { --r: 15px } select { --r: 17px }
+.sheet-in { --r: 52px } .settings { --r: 40px } .toast { --r: 26px } .drop { --r: 34px } .batches li, .copy, .problem, .form input, .form textarea { --r: 22px } .j-bar, .h-strip { --r: 40px } .g-side { --r: 52px } .g-tip, .ac ul { --r: 30px } .g-trip, .h-strip li button { --r: 26px } .h-lines button { --r: 17px } .ac li { --r: 20px }
+.t-took li { --r: 72px } .tour .t-fleet { --r: 110px } .logbook .issues { --r: 38px } .page .p-btn { --r: 20px } .mark { --r: 18px } .src { --r: 21px } .over { --r: 60px }
+/* Firefox can't bend corners yet, but it can cut the same curve out. A cut takes the shadow with it, so the few boxes that float keep a plain arc there. */
+@supports not (corner-shape: squircle) {
+  .btn, .round, .seg, .seg button, .batches li, .copy, .problem, .j-bar .play, .g-trip, .h-strip li button, .h-lines button, .t-took li, .tour .t-fleet, .logbook .issues, .page .p-btn, .mark, .src, .sheet-in, .g-side, .ac li {
+    --c: calc(var(--r) * .1);
+    clip-path: shape(from 0 var(--r), curve to var(--r) 0 with 0 var(--c) / var(--c) 0, hline to calc(100% - var(--r)), curve to 100% var(--r) with calc(100% - var(--c)) 0 / 100% var(--c), vline to calc(100% - var(--r)), curve to calc(100% - var(--r)) 100% with 100% calc(100% - var(--c)) / calc(100% - var(--c)) 100%, hline to var(--r), curve to 0 calc(100% - var(--r)) with var(--c) 100% / 0 calc(100% - var(--c)), close);
+    border-radius: 0
+  }
+  :is(.btn, .round, .seg, .seg button, .g-trip, .h-strip li button, .h-lines button, .page .p-btn):focus-visible, .seg:has(:focus-visible) { clip-path: none; border-radius: calc(var(--r) * .7) }
+  .settings, .toast, .drop, .j-bar, .h-strip, .g-tip, .ac ul, .over, .form input, .form textarea, select { border-radius: calc(var(--r) * .62) }
+}
+/* A sheet's last row is the stub of a boarding pass. */
+.sheet-in:has(> footer) { --stub: 91px; mask: radial-gradient(circle 11px at 0 calc(100% - var(--stub)), #0000 10.5px, #000 11px) 0 0 / 51% 100% no-repeat, radial-gradient(circle 11px at 100% calc(100% - var(--stub)), #0000 10.5px, #000 11px) 100% 0 / 51% 100% no-repeat }
+.sheet-in > footer { height: 91px; flex: none; padding: 20px 28px; border: 0; background: linear-gradient(90deg, var(--ink) 50%, transparent 0) 22px 0 / 9px 1.5px repeat-x; background-clip: content-box; background-origin: border-box; position: relative }
+.sheet-in > footer { background: none } .sheet-in > footer::before { content: ""; position: absolute; inset: -1px 24px auto; height: 2px; opacity: .28; background: radial-gradient(circle, var(--ink) 1px, transparent 1.3px) 0 0 / 8px 2px }
+
+/* 2. Lettering */
+.btn, .seg button, .logo, .page h2, .page h3, .p-big, .p-unit, .p-mid, .p-name, .p-btn, .id-grid dd, .p-three dd, .p-lines span, .p-lines b, .p-list b, .p-credits b, .intro h1, .tour h2, .tour h3, .t-fleet b, .log-head h2, .log time, .l-codes, .l-nums b, .sheet-in h2, .sources b, .busy-n, .g-side h2, .g-tip h3, .h-name h2, .h-name dd, .h-strip b, .o-title, .o-count p, .o-count h2, .o-plane h2, .o-stamps h2, .j-top dd, .j-now h2, .j-end h2, .over, .stamp text, .t-code, .r-b { font-family: var(--type) }
+.btn, .seg button { font-weight: 640; font-stretch: 104%; letter-spacing: -.012em } .logo img { border-radius: 0 } .logo { font-weight: 760; font-stretch: 128%; letter-spacing: -.02em; font-size: 16px }
+.p-big { font-weight: 780; letter-spacing: 0; line-height: .74; margin: .25em 0 .11em -.03em; white-space: nowrap } .p-big span { font-size: .26em; font-stretch: 116%; font-weight: 700; margin-left: .18em; letter-spacing: 0; color: inherit }
+.p-unit { margin-top: -.25em; font-size: 3.5em; line-height: 1.1; font-weight: 700; font-stretch: 118%; letter-spacing: -.02em }
+.page h2, .page h3 { font-weight: 640; font-stretch: 108%; color: var(--p-ink); font-size: max(15px, 1.8em) }
+.p-name { font-weight: 770; font-stretch: 112%; letter-spacing: -.025em } .p-mid { font-weight: 770 }
+.id-grid dd, .p-three dd { font-weight: 740; font-stretch: 112%; letter-spacing: -.02em } .p-lines span { font-weight: 740; font-stretch: 118%; letter-spacing: 0 } .p-lines b, .p-list b { font-weight: 640; letter-spacing: -.015em } .p-credits b { font-weight: 640; font-stretch: 108% }
+.intro h1 { max-width: 14em; font-weight: 790; font-stretch: 128%; letter-spacing: -.03em; line-height: .96; font-size: clamp(2.6rem, 5.1vw, 5rem) }
+.tour h2 { font-weight: 780; font-stretch: 124%; letter-spacing: -.028em; line-height: 1 } .tour h3 { font-weight: 740; font-stretch: 114%; letter-spacing: -.02em }
+.log-head h2, .g-side h2, .h-name h2, .j-now h2, .j-end h2, .o-title, .o-count p, .o-plane h2, .o-stamps h2 { font-weight: 780; font-stretch: 122%; letter-spacing: -.028em } .o-title { font-stretch: 140% } .o-count p { font-stretch: 134%; letter-spacing: -.03em }
+.log time { font-weight: 740; font-stretch: 116% } .l-codes { font-weight: 680; font-stretch: 112% } .l-nums b { font-weight: 660 } .sheet-in > header h2 { font-weight: 700; font-stretch: 114% } .sources b { font-weight: 660; font-stretch: 106% }
+.h-name dd, .j-top dd { font-weight: 720; font-stretch: 112%; letter-spacing: -.02em } .g-tip h3, .h-strip b { font-weight: 660 }
+
+/* 3. Colour. One sky blue and one navy, both flat. Anything else on a page is a real thing: the planet, an aircraft, an airline's logo. */
+.page { --p-muted: color-mix(in srgb, var(--p-ink) 84%, transparent); --p-line: color-mix(in srgb, var(--p-ink) 17%, transparent) }
+.intro p { color: var(--ink) } .opening { --muted: color-mix(in srgb, var(--ink) 82%, transparent) } .o-stamps h2 { font-size: clamp(2rem, 4.6vw, 4.4rem) }
+
+/* The booklet: a crisp, printed thing. */
+.book::before, .edge { border-radius: 13px } .face, .page { border-radius: 0 13px 13px 0 } .face.back, .face.base.left, .page.l { border-radius: 13px 0 0 13px } .track .face, .track .page { border-radius: 22px; corner-shape: squircle } @supports (corner-shape: squircle) { .track .face, .track .page { border-radius: 34px } }
+.p-art .p-far { display: block; padding-top: 7.6em } .p-row { min-height: 3em } .p-far-gap { height: 21.5em; flex: none } .p-under { max-width: 20em } .page[data-page^=distance] .id-grid { grid-template-columns: auto; gap: 1em; margin-top: auto } .page[data-page^=distance] .id-grid div { display: flex; align-items: baseline; gap: .5em } .page[data-page^=distance] .id-grid dt { order: 1 } .page[data-page^=distance] .id-grid dd { min-width: 1.6em; font-size: 3.2em }
+.p-type .p-big { margin: .25em 0 .24em -.03em } .p-art .planet { position: relative } .p-title { font-size: 3.4em !important; font-weight: 760 !important; font-stretch: 118% !important }
+.p-lines[data-two] { flex: none; grid-template-columns: 1fr 1fr; gap: 0 3em; margin: 1.6em 0 0 } .p-lines[data-two] li:nth-child(2) { border: 0 } .p-lines[data-two] .wordmark { --h: min(1.9em, 10.5em / var(--r)) } .p-lines[data-two] b { font-size: 1.7em } .p-lines[data-two] span { font-size: 2em } .p-lines[data-two] li { gap: 1em; min-height: 3.6em }
+.p-tails { flex: 1; min-height: 12em; display: flex; margin: 1em -3.4em -3em; padding: 0 1.4em 0 1em; align-items: flex-end; overflow: hidden } .p-tails li { flex: 1; min-width: 0; max-width: 12em; margin: 0 -.6em } .p-tails .craft { display: block; width: 100% }
+.p-stamps li { width: min(100% / var(--cols) * 1.28, 34%); max-width: none }
+
+/* Fewer boxes: a list is a list. */
+.sources { gap: 0 } .sources button { border-radius: 0; background: none; padding: 13px 6px } .sources li + li { border-top: 1px solid var(--line) } @media (hover: hover) { .sources button:hover { background: var(--fill) } }
+
+@media (max-width: 760px) {
+  .intro .row { justify-content: center } .intro .btn.big { padding: 0 17px; font-size: 16px } .track .p-star { top: 47% } .track .page { overflow: clip }
+  .p-art .p-far { padding-top: 7em } .p-far-gap { height: 12.5em } .page[data-page^=distance] .id-grid { grid-template-columns: repeat(4, auto); gap: 8px } .page[data-page^=distance] .id-grid div { display: block } .page[data-page^=distance] .id-grid dd { font-size: 22px }
+  .p-lines[data-two] { grid-template-columns: 1fr 1fr } .p-tails { margin: 0 -2.6em -2.4em } .track .p-stamps li { width: calc(100% / var(--cols) * 1.2); max-width: none }
+  .sheet-in { --r: 40px; border-radius: 40px 40px 0 0 !important; clip-path: none !important } .g-side { --r: 40px; border-radius: 40px 40px 0 0 !important; clip-path: none !important } .intro h1 { font-size: min(41px, 10.6vw); font-stretch: 118% }
+}
+.j-bar .play, .j-bar .play:hover:enabled { background: var(--accent); color: var(--accent-ink) } .j-bar .btn { font-family: inherit }
+@media (max-width: 479px) { .bar { gap: 6px } .acts { gap: 6px } .bar .mine { padding: 0 11px; font-size: 14px; font-stretch: 92% } .years button { padding: 0 8px; font-stretch: 92% } }
+.p-three { gap: .9em } .p-three dd { font-size: 2.6em; font-stretch: 100% } .p-three :is(dt, dd) { min-width: 0 } .p-three:has(> :nth-child(3)):lang(de) dd { font-size: 2.1em; font-stretch: 92% }
+.page .windows { margin-top: 1.4em; min-height: 0 }
